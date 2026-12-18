@@ -197,6 +197,17 @@ class Statement implements \Iterator
                     $parse['server_stack_trace']
                 );
             } else {
+                // Error body without "DB::Exception" (e.g. std::exception), see isError()
+                $exceptionCode = $this->response()->headers('X-ClickHouse-Exception-Code');
+                if ($exceptionCode !== null) {
+                    throw DatabaseException::fromClickHouse(
+                        trim($body) . "\nIN:" . $this->sql(),
+                        (int) $exceptionCode,
+                        null,
+                        $this->response()->headers('X-ClickHouse-Query-Id')
+                    );
+                }
+
                 $code = $this->response()->http_code();
                 $message = "HttpCode:" . $this->response()->http_code() . " ; " . $this->response()->error() . " ;" . $body;
                 $dumpStatement = true;
@@ -233,6 +244,12 @@ class Statement implements \Iterator
         }
 
         if ($this->hasErrorClickhouse($this->response()->body(), $this->response()->content_type())) {
+            return true;
+        }
+
+        // The status is already 200 when a query fails after the first progress header
+        // (send_progress_in_http_headers), and not every error body has "DB::Exception"
+        if ($this->response()->headers('X-ClickHouse-Exception-Code') !== null) {
             return true;
         }
 
