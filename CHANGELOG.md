@@ -2,6 +2,39 @@ PHP ClickHouse wrapper - Changelog
 
 ======================
 
+### 2026-12-29 [Release 1.26.1229]
+
+#### Bug Fixes
+
+* **Errors reported only via `X-ClickHouse-Exception-Code` are no longer lost** (#288, @lumpenop; fixes #287) — with `send_progress_in_http_headers = 1` ClickHouse 26.x answers `200 OK` once the first progress header is sent; if the query then fails with a body that has no `DB::Exception` (e.g. `std::exception … pqxx::unique_violation` from the `postgresql()` table function), `write()` returned normally and the failed `INSERT` looked successful. `isError()` now also checks the `X-ClickHouse-Exception-Code` header and `error()` throws a `DatabaseException` with that code and the query id
+* **Tab and newline in string native params** (#285, @tom-on-the-internet) — `selectWithParams()` / `writeWithParams()` / `readWithParams()` failed with `BAD_QUERY_PARAMETER` for values containing `\t` or `\n`
+* **`{name:Type}` placeholders in `select()` / `selectGenerator()` / `streamRead()`** (#285) — scalar bindings were sent raw: tab/newline broke the query, `'a\tb'` (backslash + `t`) was silently stored as a real tab, and a trailing backslash failed. Every binding now uses the same conversion as `selectWithParams()`; a `null` binding is sent as `NULL` (`\N`) instead of being dropped
+
+#### Behavior change
+
+* **`curl_options` are applied after the transport defaults** (#286, @rubenvanassche) — options passed in `curl_options` now override the ones the client sets itself: `CURLOPT_TIMEOUT_MS`, `CURLOPT_CONNECTTIMEOUT_MS`, `CURLOPT_FORBID_REUSE` (forced to `true` by `keepAlive()`) and `CURLOPT_VERBOSE`. This allows connection reuse, e.g.:
+
+  ```php
+  $share = curl_share_init();
+  curl_share_setopt($share, CURLSHOPT_SHARE, CURL_LOCK_DATA_CONNECT);
+  $client = new Client([/* ... */, 'curl_options' => [CURLOPT_FORBID_REUSE => false, CURLOPT_SHARE => $share]]);
+  ```
+
+  If you passed one of these options before, your value now takes effect instead of being silently overwritten. Note: `CURLOPT_TIMEOUT` (seconds) is still superseded by the client's millisecond timeout — use `CURLOPT_TIMEOUT_MS` or `$client->setTimeout()`
+
+#### Testing
+
+* `ExceptionCodeHeaderTest` (mocked responses, #288); special-character data providers for `select()` / `selectGenerator()` typed placeholders and scalar types in `NativeParamsTest`; connection reuse via `CURLOPT_SHARE` in `CurlOptionsTest`
+* Issue #287 was reproduced end-to-end against a real PostgreSQL behind the `postgresql()` table function on ClickHouse 26.3 and 26.9 (21.9 answers `500` and was not affected)
+
+#### Merged PRs
+
+* #285 — Escape tabs and newlines in native string params (@tom-on-the-internet)
+* #286 — fix: apply curl_options after the transport defaults (@rubenvanassche)
+* #288 — fix: detect errors by X-ClickHouse-Exception-Code when the body has no DB::Exception (@lumpenop)
+
+---
+
 ### 2026-11-06 [Release 1.26.1106]
 
 #### Security
