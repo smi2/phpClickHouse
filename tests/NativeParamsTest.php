@@ -280,4 +280,49 @@ final class NativeParamsTest extends TestCase
 
         $this->client->write("DROP TABLE IF EXISTS read_with_params_test");
     }
+
+    /**
+     * select() / selectGenerator() with {name:Type} placeholders send bindings in the URL too;
+     * values must use the same escaped-format conversion as selectWithParams().
+     *
+     * @return array<string, array{string}>
+     */
+    public static function specialStrings(): array
+    {
+        return [
+            'tab' => ["a\tb"],
+            'newline' => ["a\nb"],
+            'crlf' => ["a\r\nb"],
+            'backslash sequence' => ['a\\tb'],
+            'trailing backslash' => ['x\\'],
+            'quote' => ["it's"],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('specialStrings')]
+    public function testSelectTypedPlaceholderEscapesString(string $value): void
+    {
+        $this->assertSame($value, $this->client->select('SELECT {s:String} AS s', ['s' => $value])->fetchOne('s'));
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('specialStrings')]
+    public function testSelectGeneratorTypedPlaceholderEscapesString(string $value): void
+    {
+        $rows = iterator_to_array($this->client->selectGenerator('SELECT {s:String} AS s', ['s' => $value]), false);
+
+        $this->assertSame([['s' => $value]], $rows);
+    }
+
+    public function testSelectTypedPlaceholderScalars(): void
+    {
+        $row = $this->client->select(
+            'SELECT {i:Int32} AS i, {f:Float64} AS f, {b:Bool} AS b, {n:Nullable(String)} AS n',
+            ['i' => -42, 'f' => 1.5, 'b' => true, 'n' => null]
+        )->fetchRow();
+
+        $this->assertSame(-42, $row['i']);
+        $this->assertSame(1.5, $row['f']);
+        $this->assertTrue((bool) $row['b']);
+        $this->assertNull($row['n']);
+    }
 }
