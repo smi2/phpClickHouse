@@ -353,8 +353,10 @@ class Http
          */
 
         if ($query->isUseInUrlBindingsParams()) {
+            // Every value goes through the same escaped-format conversion as selectWithParams():
+            // raw strings broke on \t / \n and silently decoded backslash sequences ('a\tb' -> tab).
             $bindingParams = array_map(
-                fn($value) => is_array($value) || is_object($value) ? $this->convertParamValue($value) : $value,
+                fn($value) => $this->convertParamValue($value),
                 $query->getUrlBindingsParams()
             );
             $urlParams = array_replace_recursive($urlParams, $bindingParams);
@@ -883,7 +885,7 @@ class Http
             return '\\N';
         }
         if (is_string($value)) {
-            return str_replace(['\\', "'"], ['\\\\', "\\'"], $value);
+            return str_replace(['\\', "'", "\t", "\n"], ['\\\\', "\\'", '\\t', '\\n'], $value);
         }
         if ($value instanceof \BackedEnum) {
             return $this->convertParamValue($value->value);
