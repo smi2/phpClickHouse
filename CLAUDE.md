@@ -37,7 +37,7 @@ Client (API) → Http (transport) → CurlerRequest/CurlerRolling (curl) → Sta
 
 ### Running Tests
 
-Tests require a running ClickHouse server. Docker Compose starts **three versions**:
+Tests require a running ClickHouse server. Docker Compose starts **four versions**:
 
 ```bash
 docker-compose -f tests/docker-compose.yaml up -d
@@ -46,10 +46,11 @@ docker-compose -f tests/docker-compose.yaml up -d
 | Container | Version | Port | Purpose |
 |-----------|---------|------|---------|
 | `clickhouse-21` | 21.9 | 8123 | Backward compatibility (old MergeTree syntax, strings in JSON) |
-| `clickhouse-latest` | 26.3.3.20 | 8124 | Modern CH (native types in JSON, HTTP 500 for mid-stream errors) |
-| `clickhouse-26-9` | 26.9.1.1629 | 8125 | Newest CH (same suite as 26.3, separate run) |
+| `clickhouse-latest` | 26.3.86.10 (LTS) | 8124 | Modern CH (native types in JSON, HTTP 500 for mid-stream errors) |
+| `clickhouse-26-12` | 26.12.10.4 (stable) | 8125 | Newest CH — **distroless** image (no shell/wget): started with `CLICKHOUSE_SKIP_USER_SETUP=1` + `default_access_management.xml` |
+| `clickhouse-26-8` | 26.8.65.10001 (Altinity Stable, LTS) | 8126 | `altinity/clickhouse-server` image |
 
-**Three separate test suites:**
+**Four separate test suites:**
 
 ```bash
 # ClickHouse 21.9 — all original tests
@@ -58,8 +59,9 @@ docker-compose -f tests/docker-compose.yaml up -d
 # ClickHouse 26.3 — shared tests + CH26-adapted tests
 ./vendor/bin/phpunit -c phpunit-ch26.xml
 
-# ClickHouse 26.9 — same layout as 26.3, against the newest server
-./vendor/bin/phpunit -c phpunit-ch269.xml
+# ClickHouse 26.12 / 26.8 (Altinity) — same layout as 26.3
+./vendor/bin/phpunit -c phpunit-ch2612.xml
+./vendor/bin/phpunit -c phpunit-ch268.xml
 ```
 
 CH26-specific tests live in `tests/ClickHouse26/` and account for behavioral differences:
@@ -68,15 +70,15 @@ CH26-specific tests live in `tests/ClickHouse26/` and account for behavioral dif
 - Temporary tables work without sessions (`SessionsTest`)
 - Mid-stream errors return HTTP 500 instead of 200 (`StatementTest`)
 
-Environment variables (defaults in `phpunit-ch21.xml` / `phpunit-ch26.xml` / `phpunit-ch269.xml`):
+Environment variables (defaults in `phpunit-ch21.xml` / `phpunit-ch26.xml` / `phpunit-ch2612.xml` / `phpunit-ch268.xml`):
 
-| Variable | CH 21 | CH 26.3 | CH 26.9 |
-|---|---|---|---|
-| `CLICKHOUSE_HOST` | `127.0.0.1` | `127.0.0.1` | `127.0.0.1` |
-| `CLICKHOUSE_PORT` | `8123` | `8124` | `8125` |
-| `CLICKHOUSE_USER` | `default` | `default` | `default` |
-| `CLICKHOUSE_PASSWORD` | _(empty)_ | _(empty)_ | _(empty)_ |
-| `CLICKHOUSE_DATABASE` | `php_clickhouse` | `php_clickhouse` | `php_clickhouse` |
+| Variable | CH 21 | CH 26.3 | CH 26.12 | CH 26.8 |
+|---|---|---|---|---|
+| `CLICKHOUSE_HOST` | `127.0.0.1` | `127.0.0.1` | `127.0.0.1` | `127.0.0.1` |
+| `CLICKHOUSE_PORT` | `8123` | `8124` | `8125` | `8126` |
+| `CLICKHOUSE_USER` | `default` | `default` | `default` | `default` |
+| `CLICKHOUSE_PASSWORD` | _(empty)_ | _(empty)_ | _(empty)_ | _(empty)_ |
+| `CLICKHOUSE_DATABASE` | `php_clickhouse` | `php_clickhouse` | `php_clickhouse` | `php_clickhouse` |
 
 **Important:** `CLICKHOUSE_DATABASE` must NOT be `default` — tests DROP and recreate the database.
 
@@ -173,7 +175,7 @@ How to release:
 
 ### CI
 
-GitHub Actions (`.github/workflows/tests.yml`): PHP 8.1–8.4 × ClickHouse 21.9 + 26.3 + 26.9, PHPStan, PHPCS.
+GitHub Actions (`.github/workflows/tests.yml`): PHP 8.1–8.6 × ClickHouse 21.9 + 26.3 + 26.8 (Altinity) + 26.12, PHPStan, PHPCS (8.6 is pre-release, `continue-on-error`). The 26.12 job has no `--health-cmd` (distroless image) — readiness is polled from the runner.
 
 Legacy Travis CI config (`.travis.yml`) still present.
 

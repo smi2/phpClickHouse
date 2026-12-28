@@ -2,6 +2,19 @@ PHP ClickHouse wrapper - Changelog
 
 ======================
 
+### Unreleased
+
+#### Bug Fixes
+
+* **Streaming reads fail on ClickHouse 26.12+** — `streamRead()`, `selectGenerator()` and `readWithParams()` sent `Transfer-Encoding: chunked` together with `Content-Length` (the SQL is a fixed-length body). RFC 9112 forbids this combination and ClickHouse 26.12 rejects it with `HTTP 400 Request has both Content-Length and Transfer-Encoding headers`. `chunked` is now sent only for streaming writes
+
+#### Testing
+
+* **ClickHouse test matrix updated** — 21.9, **26.3.86.10** (LTS, was 26.3.3.20), **26.8.65.10001** (Altinity Stable LTS, new, port 8126, `phpunit-ch268.xml`), **26.12.10.4** (stable, replaces end-of-life 26.9.1.1629 on port 8125, `phpunit-ch2612.xml`)
+* The 26.12 image is distroless (no shell): it runs with `CLICKHOUSE_SKIP_USER_SETUP=1` plus `tests/clickhouse-latest-config/default_access_management.xml`, and its CI job polls readiness from the runner instead of `--health-cmd`
+
+---
+
 ### 2026-12-29 [Release 1.26.1229]
 
 #### Bug Fixes

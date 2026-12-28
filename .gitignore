@@ -12,6 +12,8 @@ temp/
 /tests/docker-clickhouse-21/
 /tests/docker-clickhouse-latest/
 /tests/docker-clickhouse-26-9/
+/tests/docker-clickhouse-26-12/
+/tests/docker-clickhouse-26-8/
 .DS_Store
 .idea/
 *.swp

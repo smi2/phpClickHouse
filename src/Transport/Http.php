@@ -954,9 +954,11 @@ class Http
             }
 
 
-            $request->header('Transfer-Encoding', 'chunked');
-
             if ($streamRW->isWrite()) {
+                // The body is streamed from $callable, so its length is unknown. Reads send the SQL
+                // as a fixed-length body with Content-Length — adding chunked there produced both
+                // headers, which RFC 9112 forbids and ClickHouse 26.12+ rejects with HTTP 400.
+                $request->header('Transfer-Encoding', 'chunked');
                 $request->setReadFunction($callable);
             } else {
                 $request->setWriteFunction($callable);

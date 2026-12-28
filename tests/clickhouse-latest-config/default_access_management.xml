@@ -1,0 +1,12 @@
+<!-- Distroless ClickHouse images (26.10+) are started with CLICKHOUSE_SKIP_USER_SETUP=1:
+     with an empty CLICKHOUSE_PASSWORD their docker-init would otherwise restrict the
+     server to localhost. This grants the stock passwordless 'default' user what
+     CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 used to (CREATE USER / GRANT in tests). -->
+<clickhouse>
+    <users>
+        <default>
+            <access_management>1</access_management>
+            <named_collection_control>1</named_collection_control>
+        </default>
+    </users>
+</clickhouse>

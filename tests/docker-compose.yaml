@@ -17,13 +17,13 @@ services:
                 soft: 262144
                 hard: 262144
 
-    clickhouse-26-9:
-        image: clickhouse/clickhouse-server:26.9.1.1629
-        hostname: clickhouse-26-9
-        container_name: clickhouse-26-9
+    clickhouse-26-12:
+        image: clickhouse/clickhouse-server:26.12.10.4
+        hostname: clickhouse-26-12
+        container_name: clickhouse-26-12
         environment:
-            CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
-            CLICKHOUSE_PASSWORD: ""
+            # Distroless image: without this, an empty password limits the server to localhost
+            CLICKHOUSE_SKIP_USER_SETUP: 1
         ports:
         - 19002:9000
         - 8125:8123
@@ -31,7 +31,30 @@ services:
             net.core.somaxconn: 1024
             net.ipv4.tcp_syncookies: 0
         volumes:
-            - "./docker-clickhouse-26-9:/var/lib/clickhouse"
+            - "./docker-clickhouse-26-12:/var/lib/clickhouse"
+            - "./clickhouse-latest-config/allow_deprecated.xml:/etc/clickhouse-server/users.d/allow_deprecated.xml:ro"
+            - "./clickhouse-latest-config/keeper.xml:/etc/clickhouse-server/config.d/keeper.xml:ro"
+            - "./clickhouse-latest-config/default_access_management.xml:/etc/clickhouse-server/users.d/default_access_management.xml:ro"
+        ulimits:
+            nofile:
+                soft: 262144
+                hard: 262144
+
+    clickhouse-26-8:
+        image: altinity/clickhouse-server:26.8.65.10001.altinitystable
+        hostname: clickhouse-26-8
+        container_name: clickhouse-26-8
+        environment:
+            CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+            CLICKHOUSE_PASSWORD: ""
+        ports:
+        - 19003:9000
+        - 8126:8123
+        sysctls:
+            net.core.somaxconn: 1024
+            net.ipv4.tcp_syncookies: 0
+        volumes:
+            - "./docker-clickhouse-26-8:/var/lib/clickhouse"
             - "./clickhouse-latest-config/allow_deprecated.xml:/etc/clickhouse-server/users.d/allow_deprecated.xml:ro"
             - "./clickhouse-latest-config/keeper.xml:/etc/clickhouse-server/config.d/keeper.xml:ro"
         ulimits:
@@ -40,7 +63,7 @@ services:
                 hard: 262144
 
     clickhouse-latest:
-        image: clickhouse/clickhouse-server:26.3.3.20
+        image: clickhouse/clickhouse-server:26.3.86.10
         hostname: clickhouse-latest
         container_name: clickhouse-latest
         environment:

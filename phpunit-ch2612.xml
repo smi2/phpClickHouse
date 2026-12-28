@@ -7,7 +7,7 @@
          colors="true"
 >
     <testsuites>
-        <testsuite name="ClickHouse 26.9 shared">
+        <testsuite name="ClickHouse 26.12 shared">
             <directory>tests</directory>
             <exclude>tests/ClickHouse26</exclude>
             <exclude>tests/ClientTest.php</exclude>
@@ -15,7 +15,7 @@
             <exclude>tests/StatementTest.php</exclude>
             <exclude>tests/Type/UInt64Test.php</exclude>
         </testsuite>
-        <testsuite name="ClickHouse 26.9 specific">
+        <testsuite name="ClickHouse 26.12 specific">
             <directory>tests/ClickHouse26</directory>
         </testsuite>
     </testsuites>
