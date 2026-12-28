@@ -2,7 +2,7 @@ PHP ClickHouse wrapper - Changelog
 
 ======================
 
-### Unreleased
+### 2026-12-29 [Release 1.26.1230]
 
 #### Bug Fixes
 
